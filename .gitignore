@@ -1,0 +1,9 @@
+
+# Extra
+dist/
+.vs/
+bin/
+obj/
+*.user
+local.settings.json
+*.zip
