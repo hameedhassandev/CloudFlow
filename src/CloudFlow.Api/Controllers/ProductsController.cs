@@ -8,9 +8,14 @@ namespace CloudFlow.Api.Controllers;
 public class ProductsController(IAppDbContext db) : ControllerBase
 {
     [HttpGet]
-    public async Task<List<ProductDto>> List(CancellationToken ct) =>
-        await db.Products.Where(p => p.Active).OrderBy(p => p.Name)
-            .Select(p => new ProductDto(p.Id, p.Name, p.Price, p.Stock)).ToListAsync(ct);
+    public async Task<List<ProductDto>> List(CancellationToken ct)
+    {
+        var products = await db.Products.Where(p => p.Active).OrderBy(p => p.Name)
+            .Select(p => new ProductDto(p.Id, p.Name, p.Price, p.Stock))
+            .ToListAsync(ct);
+
+        return products;
+    }
 
     [HttpGet("{id:int}")]
     public async Task<ActionResult<ProductDto>> Get(int id, CancellationToken ct)
