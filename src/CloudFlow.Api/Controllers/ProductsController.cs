@@ -20,7 +20,11 @@ public class ProductsController(IAppDbContext db) : ControllerBase
     [HttpGet("{id:int}")]
     public async Task<ActionResult<ProductDto>> Get(int id, CancellationToken ct)
     {
-        var p = await db.Products.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id && x.Active, ct);
-        return p is null ? NotFound() : new ProductDto(p.Id, p.Name, p.Price, p.Stock);
+        var product = await db.Products.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id && x.Active, ct);
+
+        if (product is null)
+            return NotFound();
+
+        return new ProductDto(product.Id, product.Name, product.Price, product.Stock);
     }
 }
