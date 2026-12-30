@@ -25,6 +25,7 @@ public class OrderService(IAppDbContext db) : IOrderService
         {
             if (!products.TryGetValue(line.ProductId, out var product))
                 return (null, $"Product {line.ProductId} is not available.");
+
             if (product.Stock < line.Quantity)
                 return (null, $"Not enough stock for {product.Name}.");
 
@@ -41,6 +42,7 @@ public class OrderService(IAppDbContext db) : IOrderService
     public async Task<OrderDto?> GetAsync(Guid id, CancellationToken ct)
     {
         var order = await db.Orders.AsNoTracking().Include(o => o.Items).FirstOrDefaultAsync(o => o.Id == id, ct);
+
         return order is null ? null : ToDto(order);
     }
 
@@ -48,13 +50,19 @@ public class OrderService(IAppDbContext db) : IOrderService
     {
         page = Math.Clamp(page, 1, 100_000);
         pageSize = Math.Clamp(pageSize, 1, 100);
+
         var total = await db.Orders.CountAsync(ct);
+
         var orders = await db.Orders.AsNoTracking().Include(o => o.Items)
             .OrderByDescending(o => o.CreatedUtc).ThenBy(o => o.Id)
             .Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(ct);
+
         return new(orders.Select(ToDto).ToList(), page, pageSize, total);
     }
 
-    private static OrderDto ToDto(Order o) => new(o.Id, o.CustomerEmail, o.CreatedUtc, o.Status.ToString(), o.Total,
+    private static OrderDto ToDto(Order o)
+    {
+        return new(o.Id, o.CustomerEmail, o.CreatedUtc, o.Status.ToString(), o.Total,
         o.Items.Select(i => new OrderItemDto(i.ProductId, i.Quantity, i.UnitPrice)).ToList());
+    }
 }

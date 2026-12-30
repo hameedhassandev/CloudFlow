@@ -10,19 +10,29 @@ public class OrdersController(IOrderService orders) : ControllerBase
     public async Task<ActionResult<OrderDto>> Create(CreateOrderRequest request, CancellationToken ct)
     {
         var (order, error) = await orders.CreateAsync(request, HttpContext.TraceIdentifier, ct);
-        return order is null
-            ? Problem(detail: error, statusCode: StatusCodes.Status400BadRequest)
-            : CreatedAtAction(nameof(Get), new { id = order.Id }, order);
+        if (order is null)
+            return Problem(detail: error, statusCode: StatusCodes.Status400BadRequest);
+
+        var createResult = CreatedAtAction(nameof(Get), new { id = order.Id }, order);
+
+        return createResult;
     }
 
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<OrderDto>> Get(Guid id, CancellationToken ct)
     {
         var order = await orders.GetAsync(id, ct);
-        return order is null ? NotFound() : order;
+
+        if (order is null)
+            return NotFound();
+
+        return order;
     }
 
     [HttpGet]
-    public Task<PagedResult<OrderDto>> List([FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken ct = default) =>
-        orders.ListAsync(page, pageSize, ct);
+    public Task<PagedResult<OrderDto>> List([FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken ct = default)
+    {
+        return orders.ListAsync(page, pageSize, ct);
+    }
+
 }
